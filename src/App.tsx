@@ -1,0 +1,276 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import MarkdownEditor from "./MarkdownEditor";
+import { formatMinutes, parseTaskInput, sortTasks } from "./taskUtils";
+import type { Note, Priority, Task } from "./types";
+import { useLocalStorage } from "./useLocalStorage";
+
+const seedNotes: Note[] = [
+  {
+    id: "scratch",
+    title: "Scratch",
+    content: "# Scratch\n\nStart typing...",
+  },
+];
+
+const priorityOptions: Priority[] = ["P1", "P2", "P3"];
+
+function createId() {
+  return typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random()}`;
+}
+
+export default function App() {
+  const [theme, setTheme] = useLocalStorage<"dark" | "light">("devnotes-theme", "dark");
+  const [tasks, setTasks] = useLocalStorage<Task[]>("devnotes-tasks", []);
+  const [notes, setNotes] = useLocalStorage<Note[]>("devnotes-notes", seedNotes);
+  const [activeNoteId, setActiveNoteId] = useLocalStorage("devnotes-active-note", seedNotes[0].id);
+  const [railOpen, setRailOpen] = useLocalStorage("devnotes-rail-open", true);
+  const [taskInput, setTaskInput] = useState("");
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const taskInputRef = useRef<HTMLInputElement>(null);
+
+  const activeNote = notes.find((note) => note.id === activeNoteId) ?? notes[0];
+  const sortedTasks = useMemo(() => sortTasks(tasks), [tasks]);
+  const activeMinutes = tasks.filter((task) => !task.done).reduce((sum, task) => sum + task.minutes, 0);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        taskInputRef.current?.focus();
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "e") {
+        const target = event.target as HTMLElement;
+        if (target.tagName !== "TEXTAREA") {
+          event.preventDefault();
+          document.querySelector<HTMLButtonElement>(".editor-toolbar .quiet-button")?.click();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  const addTask = () => {
+    const parsed = parseTaskInput(taskInput);
+    if (!parsed.title) return;
+    setTasks((current) => [
+      ...current,
+      {
+        id: createId(),
+        ...parsed,
+        done: false,
+        order: current.filter((task) => task.priority === parsed.priority).length,
+      },
+    ]);
+    setTaskInput("");
+  };
+
+  const moveTask = (id: string, direction: -1 | 1) => {
+    setTasks((current) => {
+      const task = current.find((item) => item.id === id);
+      if (!task) return current;
+      const peers = current
+        .filter((item) => item.priority === task.priority && !item.done)
+        .sort((a, b) => a.order - b.order);
+      const index = peers.findIndex((item) => item.id === id);
+      const target = peers[index + direction];
+      if (!target) return current;
+      const next = current.map((item) => {
+        if (item.id === task.id) return { ...item, order: target.order };
+        if (item.id === target.id) return { ...item, order: task.order };
+        return item;
+      });
+      return next;
+    });
+  };
+
+  const updateNote = (content: string) => {
+    setNotes((current) =>
+      current.map((note) => (note.id === activeNote.id ? { ...note, content } : note)),
+    );
+  };
+
+  const addNote = () => {
+    const id = createId();
+    setNotes((current) => [...current, { id, title: `Note ${current.length + 1}`, content: "" }]);
+    setActiveNoteId(id);
+  };
+
+  const closeNote = (id: string) => {
+    if (notes.length === 1) return;
+    const remaining = notes.filter((note) => note.id !== id);
+    setNotes(remaining);
+    if (activeNoteId === id) setActiveNoteId(remaining[0].id);
+  };
+
+  const renameNote = (id: string) => {
+    const note = notes.find((item) => item.id === id);
+    const title = window.prompt("Note title", note?.title ?? "");
+    if (title?.trim()) {
+      setNotes((current) =>
+        current.map((item) => (item.id === id ? { ...item, title: title.trim() } : item)),
+      );
+    }
+  };
+
+  return (
+    <main className={`app ${railOpen ? "rail-open" : "rail-collapsed"}`}>
+      <aside className="task-rail" aria-label="Priority task queue">
+        <header className="rail-header">
+          <button
+            className="rail-toggle"
+            onClick={() => setRailOpen((open) => !open)}
+            aria-label={railOpen ? "Collapse task rail" : "Expand task rail"}
+          >
+            {railOpen ? "×" : "+"}
+          </button>
+          {railOpen && (
+            <div className="rail-summary">
+              <span>Today</span>
+              <strong>{formatMinutes(activeMinutes)}</strong>
+            </div>
+          )}
+        </header>
+
+        {railOpen && (
+          <>
+            <form
+              className="task-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                addTask();
+              }}
+            >
+              <input
+                ref={taskInputRef}
+                value={taskInput}
+                onChange={(event) => setTaskInput(event.target.value)}
+                placeholder="Task #p1 @45m"
+                aria-label="Add task"
+              />
+              <kbd>⌘K</kbd>
+            </form>
+
+            <div className="task-list">
+              {sortedTasks.length === 0 && (
+                <p className="empty-state">No tasks. Capture one above.</p>
+              )}
+              {sortedTasks.map((task) => (
+                <div
+                  className={`task-row ${task.done ? "done" : ""}`}
+                  key={task.id}
+                  draggable
+                  onDragStart={() => setDraggedId(task.id)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDragEnter={(event) => {
+                    event.preventDefault();
+                    if (!draggedId || draggedId === task.id) return;
+                    setTasks((current) => {
+                      const source = current.find((item) => item.id === draggedId);
+                      const target = current.find((item) => item.id === task.id);
+                      if (!source || !target || source.priority !== target.priority) return current;
+                      return current.map((item) => {
+                        if (item.id === source.id) return { ...item, order: target.order };
+                        if (item.id === target.id) return { ...item, order: source.order };
+                        return item;
+                      });
+                    });
+                  }}
+                  onDragEnd={() => setDraggedId(null)}
+                  onKeyDown={(event) => {
+                    if (event.altKey && event.key === "ArrowUp") {
+                      event.preventDefault();
+                      moveTask(task.id, -1);
+                    }
+                    if (event.altKey && event.key === "ArrowDown") {
+                      event.preventDefault();
+                      moveTask(task.id, 1);
+                    }
+                  }}
+                  tabIndex={0}
+                >
+                  <button
+                    className="task-check"
+                    onClick={() =>
+                      setTasks((current) =>
+                        current.map((item) =>
+                          item.id === task.id ? { ...item, done: !item.done } : item,
+                        ),
+                      )
+                    }
+                    aria-label={task.done ? "Mark active" : "Mark done"}
+                  >
+                    {task.done ? "✓" : ""}
+                  </button>
+                  <span className="task-title">{task.title}</span>
+                  <span className={`priority priority-${task.priority.toLowerCase()}`}>{task.priority}</span>
+                  {task.minutes > 0 && <span className="task-time">{formatMinutes(task.minutes)}</span>}
+                </div>
+              ))}
+            </div>
+
+            <footer className="rail-footer">
+              <span>{tasks.filter((task) => !task.done).length} active</span>
+              <button
+                className="quiet-button"
+                onClick={() => setTasks((current) => current.filter((task) => !task.done))}
+              >
+                Clear done
+              </button>
+            </footer>
+          </>
+        )}
+      </aside>
+
+      <section className="workspace">
+        <nav className="note-tabs" aria-label="Notes">
+          <div className="tabs-scroll">
+            {notes.map((note) => (
+              <button
+                className={`note-tab ${note.id === activeNote.id ? "active" : ""}`}
+                key={note.id}
+                onClick={() => setActiveNoteId(note.id)}
+                onDoubleClick={() => renameNote(note.id)}
+              >
+                <span>{note.title}</span>
+                {notes.length > 1 && (
+                  <i
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Close ${note.title}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      closeNote(note.id);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") closeNote(note.id);
+                    }}
+                  >
+                    ×
+                  </i>
+                )}
+              </button>
+            ))}
+            <button className="add-note" onClick={addNote} aria-label="Add note">
+              +
+            </button>
+          </div>
+          <button
+            className="theme-toggle"
+            onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
+        </nav>
+        {activeNote && <MarkdownEditor value={activeNote.content} onChange={updateNote} />}
+      </section>
+    </main>
+  );
+}

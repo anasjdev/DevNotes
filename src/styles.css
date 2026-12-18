@@ -159,7 +159,7 @@ kbd {
 
 .task-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto 18px;
   align-items: center;
   gap: 8px;
   min-height: 42px;
@@ -224,6 +224,24 @@ kbd {
   text-align: right;
 }
 
+.task-delete {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 18px;
+  opacity: 0;
+}
+
+.task-row:hover .task-delete,
+.task-row:focus-within .task-delete {
+  opacity: 1;
+}
+
 .rail-footer {
   display: flex;
   justify-content: space-between;
@@ -272,20 +290,29 @@ kbd {
 .note-tab {
   display: flex;
   align-items: center;
-  gap: 8px;
   min-width: 90px;
   max-width: 180px;
-  border: 0;
   border-right: 1px solid var(--line);
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--muted);
-  padding: 0 14px;
-  cursor: pointer;
-  font-size: 11px;
 }
 
-.note-tab span {
+.note-tab-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0 6px 0 14px;
+  cursor: pointer;
+  font-size: 11px;
+  text-align: left;
+}
+
+.note-tab-main span {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -296,10 +323,24 @@ kbd {
   border-bottom-color: var(--text);
 }
 
-.note-tab i {
-  font-style: normal;
+.note-tab-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0 10px 0 4px;
+  cursor: pointer;
   font-size: 14px;
   opacity: 0.55;
+}
+
+.note-tab-close:hover {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .task-delete {
+    opacity: 1;
+  }
 }
 
 .add-note {

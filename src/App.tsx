@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MarkdownEditor from "./MarkdownEditor";
 import { formatMinutes, parseTaskInput, sortTasks } from "./taskUtils";
-import type { Note, Priority, Task } from "./types";
+import type { Note, Task } from "./types";
 import { useLocalStorage } from "./useLocalStorage";
 
 const seedNotes: Note[] = [
@@ -11,8 +11,6 @@ const seedNotes: Note[] = [
     content: "# Scratch\n\nStart typing...",
   },
 ];
-
-const priorityOptions: Priority[] = ["P1", "P2", "P3"];
 
 function createId() {
   return typeof crypto !== "undefined" && crypto.randomUUID
@@ -46,7 +44,7 @@ export default function App() {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "e") {
         const target = event.target as HTMLElement;
-        if (target.tagName !== "TEXTAREA") {
+        if (target.tagName !== "TEXTAREA" && !target.closest(".markdown-preview")) {
           event.preventDefault();
           document.querySelector<HTMLButtonElement>(".editor-toolbar .quiet-button")?.click();
         }
@@ -88,6 +86,10 @@ export default function App() {
       });
       return next;
     });
+  };
+
+  const deleteTask = (id: string) => {
+    setTasks((current) => current.filter((task) => task.id !== id));
   };
 
   const updateNote = (content: string) => {
@@ -184,6 +186,11 @@ export default function App() {
                   }}
                   onDragEnd={() => setDraggedId(null)}
                   onKeyDown={(event) => {
+                    if (event.key === "Delete" || event.key === "Backspace") {
+                      event.preventDefault();
+                      deleteTask(task.id);
+                      return;
+                    }
                     if (event.altKey && event.key === "ArrowUp") {
                       event.preventDefault();
                       moveTask(task.id, -1);
@@ -211,6 +218,16 @@ export default function App() {
                   <span className="task-title">{task.title}</span>
                   <span className={`priority priority-${task.priority.toLowerCase()}`}>{task.priority}</span>
                   {task.minutes > 0 && <span className="task-time">{formatMinutes(task.minutes)}</span>}
+                  <button
+                    className="task-delete"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      deleteTask(task.id);
+                    }}
+                    aria-label={`Delete ${task.title}`}
+                  >
+                    ×
+                  </button>
                 </div>
               ))}
             </div>
@@ -232,17 +249,21 @@ export default function App() {
         <nav className="note-tabs" aria-label="Notes">
           <div className="tabs-scroll">
             {notes.map((note) => (
-              <button
+              <div
                 className={`note-tab ${note.id === activeNote.id ? "active" : ""}`}
                 key={note.id}
-                onClick={() => setActiveNoteId(note.id)}
-                onDoubleClick={() => renameNote(note.id)}
               >
-                <span>{note.title}</span>
+                <button
+                  className="note-tab-main"
+                  onClick={() => setActiveNoteId(note.id)}
+                  onDoubleClick={() => renameNote(note.id)}
+                  aria-current={note.id === activeNote.id ? "page" : undefined}
+                >
+                  <span>{note.title}</span>
+                </button>
                 {notes.length > 1 && (
-                  <i
-                    role="button"
-                    tabIndex={0}
+                  <button
+                    className="note-tab-close"
                     aria-label={`Close ${note.title}`}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -253,9 +274,9 @@ export default function App() {
                     }}
                   >
                     ×
-                  </i>
+                  </button>
                 )}
-              </button>
+              </div>
             ))}
             <button className="add-note" onClick={addNote} aria-label="Add note">
               +

@@ -1,4 +1,4 @@
-const CACHE = "devnotes-v1";
+const CACHE = "devnotes-v2";
 const APP_ROOT = new URL("./", self.location).href;
 const APP_SHELL = [APP_ROOT, new URL("./index.html", APP_ROOT).href, new URL("./manifest.webmanifest", APP_ROOT).href];
 

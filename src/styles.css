@@ -85,6 +85,47 @@ button {
   gap: 12px;
 }
 
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rail-logo {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.install-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.install-button:hover {
+  color: var(--text);
+  background: var(--hover);
+  border-color: var(--faint);
+}
+
+.install-button svg {
+  width: 12px;
+  height: 12px;
+}
+
 .rail-toggle {
   width: 24px;
   height: 24px;

@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Logo from "./Logo";
 import MarkdownEditor from "./MarkdownEditor";
 import { formatMinutes, parseTaskInput, sortTasks } from "./taskUtils";
 import type { Note, Task } from "./types";
 import { useLocalStorage } from "./useLocalStorage";
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
 
 const seedNotes: Note[] = [
   {
@@ -26,6 +32,8 @@ export default function App() {
   const [railOpen, setRailOpen] = useLocalStorage("devnotes-rail-open", true);
   const [taskInput, setTaskInput] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<InstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
   const taskInputRef = useRef<HTMLInputElement>(null);
 
   const activeNote = notes.find((note) => note.id === activeNoteId) ?? notes[0];
@@ -53,6 +61,36 @@ export default function App() {
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event as InstallPromptEvent);
+    };
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsInstalled(true);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  useEffect(() => {
+    setIsInstalled(window.matchMedia("(display-mode: standalone)").matches);
+  }, []);
+
+  const installApp = async () => {
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    setDeferredPrompt(null);
+  };
 
   const addTask = () => {
     const parsed = parseTaskInput(taskInput);
@@ -125,18 +163,38 @@ export default function App() {
     <main className={`app ${railOpen ? "rail-open" : "rail-collapsed"}`}>
       <aside className="task-rail" aria-label="Priority task queue">
         <header className="rail-header">
-          <button
-            className="rail-toggle"
-            onClick={() => setRailOpen((open) => !open)}
-            aria-label={railOpen ? "Collapse task rail" : "Expand task rail"}
-          >
-            {railOpen ? "×" : "+"}
-          </button>
-          {railOpen && (
-            <div className="rail-summary">
-              <span>Today</span>
-              <strong>{formatMinutes(activeMinutes)}</strong>
-            </div>
+          <div className="rail-brand">
+            <button
+              className="rail-toggle"
+              onClick={() => setRailOpen((open) => !open)}
+              aria-label={railOpen ? "Collapse task rail" : "Expand task rail"}
+            >
+              {railOpen ? "×" : "+"}
+            </button>
+            {railOpen && (
+              <>
+                <Logo className="rail-logo" />
+                <div className="rail-summary">
+                  <span>Today</span>
+                  <strong>{formatMinutes(activeMinutes)}</strong>
+                </div>
+              </>
+            )}
+          </div>
+          {railOpen && deferredPrompt && !isInstalled && (
+            <button className="install-button" onClick={installApp} title="Install DevNotes app">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M8 2.5v7m0 0 2.5-2.5M8 9.5 5.5 7M3 12.5h10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              Install
+            </button>
           )}
         </header>
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DevNotes">
+  <rect width="512" height="512" fill="#0A0A0B"/>
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <rect x="126" y="104" width="260" height="304" rx="20" fill="#E4E4E7"/>
+    <path d="M346 104h40v40z" fill="#A1A1AA"/>
+    <rect x="166" y="192" width="180" height="14" rx="7" fill="#3F3F46"/>
+    <rect x="166" y="240" width="140" height="14" rx="7" fill="#3F3F46"/>
+    <rect x="166" y="288" width="160" height="14" rx="7" fill="#3F3F46"/>
+    <rect x="166" y="344" width="64" height="14" rx="7" fill="#A1A1AA"/>
+  </g>
+</svg>

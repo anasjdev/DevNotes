@@ -171,6 +171,7 @@ export default function App() {
 
   return (
     <main className={`app ${railOpen ? "rail-open" : "rail-collapsed"}`}>
+      <h1 className="sr-only">Fast Markdown Notes & Code Snippets for Developers</h1>
       <aside className="task-rail" aria-label="Priority task queue">
         <header className="rail-header">
           <div className="rail-brand">

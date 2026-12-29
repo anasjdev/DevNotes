@@ -578,10 +578,85 @@ kbd {
     padding: 0;
   }
 
+  .rail-toggle {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+
+  .task-list {
+    padding-bottom: 20px;
+  }
+
+  .task-row {
+    min-height: 52px;
+  }
+
+  .task-check {
+    width: 20px;
+    height: 20px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .task-delete {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+    line-height: 32px;
+    opacity: 1;
+  }
+
   .markdown-input,
   .syntax-layer,
   .markdown-preview {
     padding-left: 20px;
     padding-right: 20px;
+    padding-top: 40px;
+    padding-bottom: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .app {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .rail-header {
+    height: 48px;
+    padding: 0 10px;
+  }
+
+  .rail-toggle {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .editor-toolbar {
+    padding: 0 12px;
+  }
+
+  .markdown-input,
+  .syntax-layer,
+  .markdown-preview {
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 36px;
+    padding-bottom: 20px;
+    font-size: 15px;
+  }
+
+  .task-form {
+    margin: 10px 10px 6px;
+  }
+
+  .task-form input {
+    font-size: 14px;
+  }
+
+  .theme-toggle {
+    padding: 0 12px;
+    font-size: 9px;
   }
 }

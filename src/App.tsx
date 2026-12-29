@@ -29,7 +29,8 @@ export default function App() {
   const [tasks, setTasks] = useLocalStorage<Task[]>("devnotes-tasks", []);
   const [notes, setNotes] = useLocalStorage<Note[]>("devnotes-notes", seedNotes);
   const [activeNoteId, setActiveNoteId] = useLocalStorage("devnotes-active-note", seedNotes[0].id);
-  const [railOpen, setRailOpen] = useLocalStorage("devnotes-rail-open", true);
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 640;
+  const [railOpen, setRailOpen] = useLocalStorage("devnotes-rail-open", !isMobile);
   const [taskInput, setTaskInput] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<InstallPromptEvent | null>(null);
@@ -43,6 +44,15 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640) setRailOpen(false);
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [setRailOpen]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

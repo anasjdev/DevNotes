@@ -503,7 +503,8 @@ kbd {
 .markdown-preview {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
+  overflow-y: scroll;
+  overflow-x: hidden;
   outline: none;
   padding: 44px max(24px, calc((100% - 780px) / 2));
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

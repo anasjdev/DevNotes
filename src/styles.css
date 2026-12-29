@@ -414,11 +414,12 @@ kbd {
 
 .editor-shell {
   min-height: 0;
-  display: grid;
-  grid-template-rows: 42px minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
 }
 
 .editor-toolbar {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -440,8 +441,9 @@ kbd {
 }
 
 .editor-wrap {
-  position: relative;
+  flex: 1 1 auto;
   min-height: 0;
+  position: relative;
   overflow: hidden;
 }
 
@@ -497,6 +499,7 @@ kbd {
 }
 
 .markdown-preview {
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   outline: none;

@@ -37,8 +37,9 @@ export default function MarkdownEditor({ value, onChange }: Props) {
           <kbd>⌘E</kbd>
         </button>
       </div>
+    <div className="editor-wrap">
       {mode === "write" ? (
-        <div className="editor-wrap">
+        <>
           <pre ref={syntaxRef} className="syntax-layer" aria-hidden="true">
             <span dangerouslySetInnerHTML={{ __html: highlight(value) }} />
             {"\n"}
@@ -64,7 +65,7 @@ export default function MarkdownEditor({ value, onChange }: Props) {
             aria-label="Markdown note"
             autoFocus
           />
-        </div>
+        </>
       ) : (
         <article
           className="markdown-preview"
@@ -78,6 +79,7 @@ export default function MarkdownEditor({ value, onChange }: Props) {
           tabIndex={0}
         />
       )}
+    </div>
     </section>
   );
 }
